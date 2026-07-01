@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ROYAL ARMY: SKY SIEGE V2</title>
+    <style>
+        :root { --neon-blue: #00f3ff; --warning-orange: #ff4500; --neon-green: #00ff9d; --neon-yellow: #ffd700; --neon-pink: #ff00ff; --glass-bg: rgba(10, 20, 30, 0.65); --glass-border: rgba(0, 243, 255, 0.3); --text-main: #e0f7fa; }
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var(--text-main); touch-action: none; }
+        #gameContainer { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+        #gameCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center; background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: opacity 0.4s ease; }
+        .hidden { display: none !important; }
+        .glass-panel { background: var(--glass-bg); border: 1px solid var(--glass-border); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), 0 0 15px var(--neon-blue) inset; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 16px; padding: 30px; max-width: 90%; width: 400px; text-align: center; max-height: 90vh; overflow-y: auto; }
+        h1 { font-size: 2.5rem; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; color: #fff; text-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--neon-blue); margin-bottom: 10px; }
+        h2 { font-size: 1.5rem; color: var(--neon-blue); margin-bottom: 20px; text-transform: uppercase; }
+        p { font-size: 1rem; line-height: 1.5; margin-bottom: 15px; color: #b0bec5; }
+        .btn { display: block; width: 100%; padding: 15px; margin: 8px 0; background: rgba(0, 243, 255, 0.1); border: 1px solid var(--neon-blue); color: var(--neon-blue); font-size: 1.2rem; font-weight: bold; text-transform: uppercase; border-radius: 8px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 0 10px rgba(0, 243, 255, 0.2); }
+        .btn:hover, .btn:active { background: var(--neon-blue); color: #000; box-shadow: 0 0 20px var(--neon-blue); transform: scale(1.02); }
+        .btn-warning { border-color: var(--warning-orange); color: var(--warning-orange); box-shadow: 0 0 10px rgba(255, 69, 0, 0.2); }
+        .btn-warning:hover, .btn-warning:active { background: var(--warning-orange); color: #fff; box-shadow: 0 0 20px var(--warning-orange); }
+        .btn-green { border-color: var(--neon-green); color: var(--neon-green); box-shadow: 0 0 10px rgba(0, 255, 157, 0.2); }
+        .btn-green:hover, .btn-green:active { background: var(--neon-green); color: #000; box-shadow: 0 0 20px var(--neon-green); }
+        .btn-yellow { border-color: var(--neon-yellow); color: var(--neon-yellow); box-shadow: 0 0 10px rgba(255, 215, 0, 0.2); }
+        .btn-yellow:hover, .btn-yellow:active { background: var(--neon-yellow); color: #000; box-shadow: 0 0 20px var(--neon-yellow); }
+        .btn-pink { border-color: var(--neon-pink); color: var(--neon-pink); box-shadow: 0 0 10px rgba(255, 0, 255, 0.2); }
+        #hud { position: absolute; top: 0; left: 0; width: 100%; padding: 15px 20px; z-index: 5; display: flex; justify-content: space-between; align-items: center; pointer-events: none; flex-wrap: wrap; gap: 5px; }
+        .hud-item { background: var(--glass-bg); padding: 8px 16px; border-radius: 8px; border: 1px solid var(--glass-border); backdrop-filter: blur(4px); font-size: 1rem; font-weight: bold; color: var(--neon-blue); }
+        #livesContainer { color: var(--warning-orange); border-color: var(--warning-orange); }
+        #coinsContainer { color: var(--neon-yellow); border-color: var(--neon-yellow); }
+        .toggle-row { display: flex; justify-content: space-between; align-items: center; margin: 15px 0; padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .diff-btn { padding: 8px 16px; background: transparent; border: 1px solid #555; color: #888; cursor: pointer; border-radius: 4px; margin: 0 5px; }
+        .diff-btn.active { border-color: var(--neon-blue); color: var(--neon-blue); box-shadow: 0 0 10px var(--neon-blue); }
+        #rotateWarning { background: #000; z-index: 100; display: none; }
+        @media (max-width: 600px) and (orientation: portrait) { #rotateWarning { display: flex; } }
+        #fsBtn { position: absolute; bottom: 15px; right: 15px; z-index: 20; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--neon-blue); width: 40px; height: 40px; border-radius: 8px; cursor: pointer; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
+        .skin-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; margin: 5px 0; border: 1px solid #333; border-radius: 8px; }
+        .skin-preview { width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
+        
+        /* Cinematic Boss Intro Text */
+        #bossIntroText { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); z-index: 6; font-size: 3rem; font-weight: 900; color: #ff4500; text-shadow: 0 0 20px #ff4500; text-align: center; opacity: 0; transition: opacity 0.5s; pointer-events: none; width: 100%; }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <button id="fsBtn">⛶</button>
+        <div id="bossIntroText">WARNING!<br>BOSS INCOMING</div>
+        
+        <div id="hud" class="hidden">
+            <div class="hud-item" id="score">Score: 0</div>
+            <div class="hud-item" id="best">Best: 0</div>
+            <div class="hud-item" id="coinsContainer">Coins: 0</div>
+            <div class="hud-item" id="livesContainer">Lives: 3</div>
+            <div class="hud-item" id="speed">Speed: 3.0</div>
+            <button id="pauseBtn" class="btn" style="width: auto; padding: 8px 16px; pointer-events: auto; margin: 0;" data-action="pause">II</button>
+        </div>
+
+        <div id="menu" class="overlay">
+            <div class="glass-panel">
+                <h1>Royal Army<br>Sky Siege</h1>
+                <p>Futuristic Recon Drone Survival</p>
+                <button class="btn" data-action="play">Play</button>
+                <button class="btn btn-yellow" data-action="hangar">Hangar (Skins)</button>
+                <button class="btn btn-green" data-action="stats">Statistics</button>
+                <button class="btn" data-action="settings">Settings</button>
+                <button class="btn" data-action="howto">How To Play</button>
+            </div>
+        </div>
+
+        <div id="dailyReward" class="overlay hidden">
+            <div class="glass-panel">
+                <h1 style="color: var(--neon-yellow); text-shadow: 0 0 10px var(--neon-yellow);">DAILY REWARD</h1>
+                <p>Welcome back, Commander! Here are your 50 free coins.</p>
+                <button class="btn btn-yellow" data-action="claim">Claim 50 Coins</button>
+            </div>
+        </div>
+
+        <div id="hangar" class="overlay hidden">
+            <div class="glass-panel">
+                <h2>Hangar</h2>
+                <p>Total Coins: <span id="hangarCoins" style="color: var(--neon-yellow);">0</span></p>
+                <div id="skinList"></div>
+                <button class="btn btn-warning" data-action="back" style="margin-top: 20px;">Back</button>
+            </div>
+        </div>
+
+        <div id="statsScreen" class="overlay hidden">
+            <div class="glass-panel">
+                <h2>Statistics</h2>
+                <p>Total Games Played: <span id="statGames" style="color: var(--neon-blue);">0</span></p>
+                <p>Total Coins Collected: <span id="statCoins" style="color: var(--neon-yellow);">0</span></p>
+                <p>Total Bosses Defeated: <span id="statBosses" style="color: var(--warning-orange);">0</span></p>
+                <button class="btn btn-warning" data-action="back">Back</button>
+            </div>
+        </div>
+
+        <div id="settings" class="overlay hidden">
+            <div class="glass-panel">
+                <h2>Settings</h2>
+                <button class="btn" data-toggle="sound" style="color: #00f3ff; border-color: #00f3ff;">Sound: ON</button>
+                <button class="btn" data-toggle="vibration" style="color: #00f3ff; border-color: #00f3ff;">Vibration: ON</button>
+                <div class="toggle-row">
+                    <span>Difficulty</span>
+                    <div>
+                        <button class="diff-btn" data-diff="1">Easy</button>
+                        <button class="diff-btn active" data-diff="2">Normal</button>
+                        <button class="diff-btn" data-diff="3">Hard</button>
+                    </div>
+                </div>
+                <button class="btn btn-warning" data-action="back">Back</button>
+            </div>
+        </div>
+
+        <div id="howToPlay" class="overlay hidden">
+            <div class="glass-panel">
+                <h2>How To Play</h2>
+                <p>Hold Space, Click, or Touch to ascend. Release to fall.</p>
+                <p><strong style="color: var(--neon-green)">Green Orb:</strong> +1 Life<br>
+                <strong style="color: var(--neon-yellow)">Yellow Orb:</strong> Coin Magnet (10s)<br>
+                <strong style="color: var(--neon-blue)">Blue Orb:</strong> Slow Motion (3s)<br>
+                <strong style="color: var(--neon-pink)">Pink Orb:</strong> Shield (4s) - Crash through obstacles!</p>
+                <p>Fly close to obstacles for "Near Miss" bonus points!<br>Defeat the Mothership Boss every 1000 points!</p>
+                <button class="btn" data-action="back">Back</button>
+            </div>
+        </div>
+
+        <div id="pauseMenu" class="overlay hidden">
+            <div class="glass-panel">
+                <h2>Paused</h2>
+                <button class="btn" data-action="resume">Resume</button>
+                <button class="btn btn-warning" data-action="menu">Main Menu</button>
+            </div>
+        </div>
+
+        <div id="gameOver" class="overlay hidden">
+            <div class="glass-panel">
+                <h1 style="color: #ff4500; text-shadow: 0 0 10px #ff4500;">GAME OVER</h1>
+                <h2>Score: <span id="finalScore">0</span><br>Coins: <span id="finalCoins" style="color: var(--neon-yellow);">0</span></h2>
+                <button class="btn btn-green" id="shareBtn">Share Score on WhatsApp</button>
+                <button class="btn" data-action="restart">Restart</button>
+                <button class="btn btn-warning" data-action="menu">Main Menu</button>
+            </div>
+        </div>
+
+        <div id="rotateWarning" class="overlay">
+            <div class="glass-panel">
+                <h1>Rotate Device</h1>
+                <p>Please rotate your device to landscape for the best experience.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const ui = { 
+            menu: document.getElementById('menu'), settings: document.getElementById('settings'), howToPlay: document.getElementById('howToPlay'), hangar: document.getElementById('hangar'),
+            statsScreen: document.getElementById('statsScreen'), gameOver: document.getElementById('gameOver'), hud: document.getElementById('hud'), pauseMenu: document.getElementById('pauseMenu'), 
+            finalScore: document.getElementById('finalScore'), finalCoins: document.getElementById('finalCoins'), score: document.getElementById('score'), best: document.getElementById('best'), 
+            lives: document.getElementById('livesContainer'), speed: document.getElementById('speed'), coins: document.getElementById('coinsContainer'), hangarCoins: document.getElementById('hangarCoins'), skinList: document.getElementById('skinList'),
+            statGames: document.getElementById('statGames'), statCoins: document.getElementById('statCoins'), statBosses: document.getElementById('statBosses'),
+            dailyReward: document.getElementById('dailyReward'), bossIntro: document.getElementById('bossIntroText')
+        };
+        
+        let W, H, dpr;
+        let gameState = 'menu'; 
+        let score = 0, coins = 0, bestScore = parseInt(localStorage.getItem('royalArmyBest')) || 0; 
+        let totalCoins = parseInt(localStorage.getItem('royalArmyCoins')) || 0;
+        let gameSpeed = 3, baseSpeed = 3, difficulty = 2; 
+        let shakeIntensity = 0, flashAlpha = 0, flashColor = '#00ff9d';
+        let slowMo = false, slowMoTimer = 0, isMagnet = false, magnetTimer = 0;
+        let bossActive = false, boss = null, nextBossScore = 1000;
+        let biomeLevel = 0;
+        let deathTimer = 0;
+        let maxLives = 3;
+        let cheatCode = ''; // For cheat codes
+        
+        // Stats Data
+        let stats = {
+            games: parseInt(localStorage.getItem('statGames')) || 0,
+            coins: parseInt(localStorage.getItem('statCoins')) || 0,
+            bosses: parseInt(localStorage.getItem('statBosses')) || 0
+        };
+        
+        let settings = { sound: true, vibration: true };
+        let audioCtx, engineOsc, engineGain;
+        let bgColors = [['#05050a', '#00f3ff'], ['#0a050a', '#00ff9d'], ['#05050a', '#ffffff'], ['#0a0505', '#ff4500']];
+        let skins = [
+            { id: 0, name: "Cyber Jet", shape: "jet", color: "#00f3ff", cost: 0 },
+            { id: 1, name: "Blood Jet", shape: "jet", color: "#ff4500", cost: 50 },
+            { id: 2, name: "Mini Chopper", shape: "chopper", color: "#00ff9d", cost: 150 },
+            { id: 3, name: "Royal UFO", shape: "ufo", color: "#ffd700", cost: 300 },
+            { id: 4, name: "Void Chopper", shape: "chopper", color: "#bf00ff", cost: 500 }
+        ];
+        let currentSkin = parseInt(localStorage.getItem('royalArmySkin')) || 0;
+
+        // Vibration Function
+        function vibrate(ms) { if (settings.vibration && navigator.vibrate) navigator.vibrate(ms); }
+
+        // Daily Reward Check
+        function checkDailyReward() {
+            let lastClaim = parseInt(localStorage.getItem('lastDailyReward')) || 0;
+            let now = Date.now();
+            if (now - lastClaim > 86400000) { // 24 hours
+                ui.dailyReward.classList.remove('hidden');
+            }
+        }
+
+        function initAudio() { 
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)(); 
+                engineOsc = audioCtx.createOscillator(); engineGain = audioCtx.createGain();
+                engineOsc.type = 'sawtooth'; engineOsc.frequency.value = 50; engineGain.gain.value = 0;
+                engineOsc.connect(engineGain); engineGain.connect(audioCtx.destination); engineOsc.start();
+            }
+        }
+        function playSound(type) { 
+            if (!settings.sound || !audioCtx) return; 
+            let osc = audioCtx.createOscillator(); let gain = audioCtx.createGain(); osc.connect(gain); gain.connect(audioCtx.destination); 
+            switch(type) { 
+                case 'click': osc.type = 'sine'; osc.frequency.value = 800; gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1); osc.start(); osc.stop(audioCtx.currentTime + 0.1); break; 
+                case 'explosion': osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5); gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5); osc.start(); osc.stop(audioCtx.currentTime + 0.5); break; 
+                case 'point': osc.type = 'square'; osc.frequency.value = 1200; gain.gain.setValueAtTime(0.05, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05); osc.start(); osc.stop(audioCtx.currentTime + 0.05); break;
+                case 'powerup': osc.type = 'sine'; osc.frequency.setValueAtTime(400, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(1600, audioCtx.currentTime + 0.2); gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2); osc.start(); osc.stop(audioCtx.currentTime + 0.2); break;
+                case 'coin': osc.type = 'triangle'; osc.frequency.setValueAtTime(1000, audioCtx.currentTime); osc.frequency.setValueAtTime(1400, audioCtx.currentTime + 0.05); gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1); osc.start(); osc.stop(audioCtx.currentTime + 0.1); break;
+                case 'nearmiss': osc.type = 'sine'; osc.frequency.setValueAtTime(2000, audioCtx.currentTime); gain.gain.setValueAtTime(0.05, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1); osc.start(); osc.stop(audioCtx.currentTime + 0.1); break;
+                case 'boss': osc.type = 'sawtooth'; osc.frequency.setValueAtTime(100, audioCtx.currentTime); osc.frequency.linearRampToValueAtTime(300, audioCtx.currentTime + 1); gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.5); osc.start(); osc.stop(audioCtx.currentTime + 1.5); break;
+            } 
+        }
+
+        function updateEngine() {
+            if (!engineOsc) return;
+            if (gameState === 'playing') {
+                let targetFreq = 40 + (gameSpeed * 15);
+                engineOsc.frequency.setTargetAtTime(targetFreq, audioCtx.currentTime, 0.1);
+                engineGain.gain.setTargetAtTime(0.05, audioCtx.currentTime, 0.1);
+            } else { engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1); }
+        }
+
+        const input = { holding: false };
+        function handleInputDown(e) { e.preventDefault(); initAudio(); if (e.type === 'mousedown' || e.type === 'touchstart' || e.code === 'Space') input.holding = true; }
+        function handleInputUp(e) { e.preventDefault(); if (e.type === 'mouseup' || e.type === 'touchend' || e.code === 'Space') input.holding = false; }
+        canvas.addEventListener('mousedown', handleInputDown); canvas.addEventListener('mouseup', handleInputUp); 
+        canvas.addEventListener('touchstart', handleInputDown, { passive: false }); canvas.addEventListener('touchend', handleInputUp, { passive: false }); 
+        window.addEventListener('keydown', handleInputDown); window.addEventListener('keyup', handleInputUp);
+        
+        // Cheat Code Listener
+        window.addEventListener('keydown', (e) => {
+            if (gameState === 'menu') {
+                cheatCode += e.key.toUpperCase();
+                if (cheatCode.length > 10) cheatCode = cheatCode.slice(-10);
+                if (cheatCode.includes("GODMODE")) { alert("Cheat Activated: GODMODE (99 Lives next game!)"); maxLives = 99; cheatCode = ''; }
+                else if (cheatCode.includes("MONEY")) { alert("Cheat Activated: +1000 Coins!"); totalCoins += 1000; localStorage.setItem('royalArmyCoins', totalCoins); cheatCode = ''; }
+            }
+        });
+
+        function resize() { dpr = window.devicePixelRatio || 1; W = window.innerWidth; H = window.innerHeight; canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; ctx.scale(dpr, dpr); }
+        window.addEventListener('resize', resize); resize();
+
+        class Drone {
+            constructor() { 
+                this.x = W * 0.2; this.y = H * 0.5; this.vy = 0; this.size = 20; 
+                this.gravity = 0.5; this.rotation = 0; this.trail = []; 
+                this.skin = skins[currentSkin]; this.color = this.skin.color;
+                this.lives = maxLives; this.invincible = false; this.invincibleTimer = 0;
+                this.shielded = false; this.shieldTimer = 0;
+            } 
+            update() { 
+                if (input.holding) { this.vy -= 0.8; } this.vy += this.gravity; this.vy *= 0.92; this.y += this.vy; 
+                this.rotation = Math.max(-0.4, Math.min(0.4, this.vy * 0.05)); 
+                if (this.y < this.size) { this.y = this.size; this.vy = 0; } if (this.y > H - this.size - 30) { this.y = H - this.size - 30; this.vy = 0; } 
+                this.trail.push({x: this.x, y: this.y, life: 1}); if (this.trail.length > 10) this.trail.shift(); this.trail.forEach(p => p.life -= 0.1); 
+                if (this.invincible) { this.invincibleTimer--; if (this.invincibleTimer <= 0) this.invincible = false; }
+                if (this.shielded) { this.shieldTimer--; if (this.shieldTimer <= 0) this.shielded = false; }
+            } 
+            draw() { 
+                this.trail.forEach(p => { if(p.life > 0) { ctx.beginPath(); ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2); let c = this.color.replace('#', ''); let r = parseInt(c.substring(0,2),16), g=parseInt(c.substring(2,4),16), b=parseInt(c.substring(4,6),16); ctx.fillStyle = `rgba(${r},${g},${b}, ${p.life * 0.3})`; ctx.fill(); } }); 
+                ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.rotation); ctx.shadowColor = this.color; ctx.shadowBlur = 15; ctx.fillStyle = '#0f172a'; ctx.strokeStyle = this.color; ctx.lineWidth = 2;
+                if (this.skin.shape === 'jet') { ctx.beginPath(); ctx.moveTo(this.size, 0); ctx.lineTo(-this.size * 0.5, -this.size * 0.6); ctx.lineTo(-this.size * 0.8, 0); ctx.lineTo(-this.size * 0.5, this.size * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'; ctx.beginPath(); ctx.arc(this.size * 0.2, 0, this.size * 0.2, 0, Math.PI * 2); ctx.fill(); } 
+                else if (this.skin.shape === 'chopper') { ctx.beginPath(); ctx.ellipse(0, 0, this.size*0.8, this.size*0.5, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-this.size*0.5, 0); ctx.lineTo(-this.size*1.2, -this.size*0.2); ctx.lineWidth = 4; ctx.stroke(); ctx.save(); ctx.rotate(Date.now() * 0.03); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-this.size*1.2, 0); ctx.lineTo(this.size*1.2, 0); ctx.stroke(); ctx.restore(); }
+                else if (this.skin.shape === 'ufo') { ctx.beginPath(); ctx.ellipse(0, this.size*0.2, this.size, this.size*0.4, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle = `rgba(${parseInt(this.color.substring(1,3),16)}, ${parseInt(this.color.substring(3,5),16)}, ${parseInt(this.color.substring(5,7),16)}, 0.4)`; ctx.beginPath(); ctx.arc(0, 0, this.size*0.6, Math.PI, 0); ctx.fill(); ctx.stroke(); }
+                if (this.invincible) { ctx.strokeStyle = `rgba(255, 255, 255, ${Math.sin(Date.now() / 50) * 0.5 + 0.5})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, this.size * 1.5, 0, Math.PI * 2); ctx.stroke(); }
+                ctx.restore(); 
+                
+                // Draw Shield
+                if (this.shielded) {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.strokeStyle = `rgba(255, 0, 255, ${this.shieldTimer < 60 ? Math.sin(Date.now() / 50) * 0.5 + 0.5 : 0.8})`;
+                    ctx.lineWidth = 3; ctx.shadowColor = '#ff00ff'; ctx.shadowBlur = 15;
+                    ctx.beginPath(); ctx.arc(0, 0, this.size * 1.8, 0, Math.PI * 2); ctx.stroke();
+                    ctx.restore();
+                }
+            } 
+            getHitbox() { return { x: this.x, y: this.y, r: this.size * 0.7 }; }
+            hit() {
+                if (this.invincible) return false;
+                if (this.shielded) {
+                    this.shielded = false; this.shieldTimer = 0; this.invincible = true; this.invincibleTimer = 60;
+                    shakeIntensity = 15; playSound('explosion'); vibrate(50);
+                    return false; // Shield absorbed the hit
+                }
+                this.lives--; this.invincible = true; this.invincibleTimer = 180; 
+                shakeIntensity = 20; playSound('explosion'); vibrate(100);
+                for(let p=0; p<20; p++) particles.push(new Particle(this.x, this.y, this.color));
+                return this.lives <= 0;
+            }
+        }
+
+        class Obstacle { 
+            constructor(type) { 
+                this.type = type; this.x = W + 100; this.scored = false; this.nearMissed = false;
+                let laserColors = ['#00f3ff', '#ff00ff', '#00ff9d', '#ffd700', '#ff4500'];
+                this.color = laserColors[Math.floor(Math.random() * laserColors.length)];
+                switch(type) { 
+                    case 'laserWall': this.gap = Math.max(140, 220 - (difficulty * 10)); this.gapY = Math.random() * (H - this.gap - 100) + 50; this.w = 30; break; 
+                    case 'radarTower': this.y = H - 90; this.h = 60; this.w = 40; this.beamAngle = 0; this.beamLen = 300; break; 
+                    case 'flyingMine': this.y = Math.random() * (H - 200) + 100; this.w = 30; this.h = 30; this.baseY = this.y; this.osc = Math.random() * Math.PI * 2; break; 
+                    case 'missile': this.y = Math.random() * (H - 200) + 100; this.w = 40; this.h = 15; break; 
+                    case 'rotatingBlade': this.y = Math.random() * (H - 200) + 100; this.w = 80; this.h = 10; this.rot = 0; break; 
+                    case 'movingDrone': this.y = Math.random() * (H - 200) + 100; this.w = 35; this.h = 20; this.baseY = this.y; break; 
+                    case 'electricBarrier': this.y = 50; this.h = H - 100; this.w = 20; this.flicker = 0; break; 
+                    case 'militaryTower': this.y = H - 150; this.h = 120; this.w = 60; break; 
+                } 
+            } 
+            update() { 
+                this.x -= gameSpeed * (slowMo ? 0.3 : 1); 
+                if (this.type === 'radarTower') this.beamAngle += 0.02; 
+                if (this.type === 'flyingMine') { this.osc += 0.05; this.y = this.baseY + Math.sin(this.osc) * 30; } 
+                if (this.type === 'missile') { if (player.y < this.y) this.y -= 1.5; else this.y += 1.5; } 
+                if (this.type === 'rotatingBlade') this.rot += 0.15; 
+                if (this.type === 'movingDrone') this.y = this.baseY + Math.sin(this.x * 0.02) * 50; 
+                if (this.type === 'electricBarrier') this.flicker = Math.random() > 0.9 ? 1 : 0; 
+            } 
+            draw() { 
+                ctx.save(); 
+                switch(this.type) { 
+                    case 'laserWall': ctx.fillStyle = this.color; ctx.shadowColor = this.color; ctx.shadowBlur = 25; ctx.fillRect(this.x, 0, this.w, this.gapY); ctx.fillRect(this.x, this.gapY + this.gap, this.w, H - (this.gapY + this.gap)); break; 
+                    case 'radarTower': ctx.fillStyle = '#333'; ctx.fillRect(this.x, this.y, this.w, this.h); ctx.fillStyle = '#00f3ff'; ctx.beginPath(); ctx.arc(this.x + this.w/2, this.y, 5, 0, Math.PI*2); ctx.fill(); ctx.moveTo(this.x + this.w/2, this.y); ctx.lineTo(this.x + this.w/2 + Math.cos(this.beamAngle) * this.beamLen, this.y + Math.sin(this.beamAngle) * this.beamLen); ctx.strokeStyle = 'rgba(255, 69, 0, 0.3)'; ctx.lineWidth = 20; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255, 69, 0, 0.8)'; ctx.stroke(); break; 
+                    case 'flyingMine': ctx.translate(this.x, this.y); ctx.fillStyle = '#ff4500'; ctx.shadowColor = '#ff4500'; ctx.shadowBlur = 10; ctx.beginPath(); for(let i=0; i<6; i++) { let angle = (Math.PI * 2 / 6) * i; ctx.lineTo(Math.cos(angle) * 15, Math.sin(angle) * 15); } ctx.closePath(); ctx.fill(); break; 
+                    case 'missile': ctx.translate(this.x, this.y); ctx.fillStyle = '#fff'; ctx.shadowColor = '#ff4500'; ctx.shadowBlur = 15; ctx.fillRect(-20, -7, 40, 14); ctx.fillStyle = '#ff4500'; ctx.beginPath(); ctx.moveTo(-20, -7); ctx.lineTo(-30, 0); ctx.lineTo(-20, 7); ctx.fill(); break; 
+                    case 'rotatingBlade': ctx.translate(this.x, this.y); ctx.rotate(this.rot); ctx.fillStyle = '#aaa'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 10; ctx.fillRect(-40, -5, 80, 10); ctx.fillRect(-5, -40, 10, 80); break; 
+                    case 'movingDrone': ctx.translate(this.x, this.y); ctx.fillStyle = '#555'; ctx.strokeStyle = '#00f3ff'; ctx.shadowColor = '#00f3ff'; ctx.shadowBlur = 10; ctx.fillRect(-15, -10, 30, 20); ctx.strokeRect(-15, -10, 30, 20); break; 
+                    case 'electricBarrier': if(this.flicker) { ctx.strokeStyle = '#00f3ff'; ctx.shadowColor = '#00f3ff'; ctx.shadowBlur = 30; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(this.x, this.y); for(let y=this.y; y<this.y+this.h; y+=20) { ctx.lineTo(this.x + (Math.random()-0.5)*30, y); } ctx.stroke(); } break; 
+                    case 'militaryTower': ctx.fillStyle = '#2d3a4a'; ctx.fillRect(this.x, this.y, this.w, this.h); ctx.fillStyle = '#ff4500'; ctx.fillRect(this.x+10, this.y+10, 10, 10); ctx.fillRect(this.x+40, this.y+10, 10, 10); break; 
+                } ctx.restore(); 
+            } 
+            checkCollision(pHit) { 
+                let hit = false; 
+                switch(this.type) { 
+                    case 'laserWall': if(pHit.x + pHit.r > this.x && pHit.x - pHit.r < this.x + this.w) { if(pHit.y - pHit.r < this.gapY || pHit.y + pHit.r > this.gapY + this.gap) hit = true; } break; 
+                    case 'radarTower': if(pHit.x + pHit.r > this.x && pHit.x - pHit.r < this.x + this.w && pHit.y + pHit.r > this.y) hit = true; break; 
+                    case 'flyingMine': case 'movingDrone': case 'missile': let dx = pHit.x - this.x; let dy = pHit.y - this.y; if(Math.sqrt(dx*dx + dy*dy) < pHit.r + 15) hit = true; break; 
+                    case 'rotatingBlade': let ddx = pHit.x - this.x; let ddy = pHit.y - this.y; if(Math.sqrt(ddx*ddx + ddy*ddy) < pHit.r + 40) hit = true; break; 
+                    case 'electricBarrier': if(this.flicker && pHit.x + pHit.r > this.x && pHit.x - pHit.r < this.x + this.w) hit = true; break; 
+                    case 'militaryTower': if(pHit.x + pHit.r > this.x && pHit.x - pHit.r < this.x + this.w && pHit.y + pHit.r > this.y) hit = true; break; 
+                } return hit; 
+            }
+            checkNearMiss(pHit) {
+                if (this.nearMissed || this.scored) return false; let near = false; let dist = 999;
+                switch(this.type) {
+                    case 'laserWall': if(pHit.x + pHit.r > this.x && pHit.x - pHit.r < this.x + this.w) { let distTop = Math.abs(pHit.y - this.gapY); let distBot = Math.abs(pHit.y - (this.gapY + this.gap)); dist = Math.min(distTop, distBot) - pHit.r; } break;
+                    case 'flyingMine': case 'movingDrone': case 'missile': case 'rotatingBlade': let dx = pHit.x - this.x, dy = pHit.y - this.y; dist = Math.sqrt(dx*dx + dy*dy) - pHit.r - 15; break;
+                }
+                if (dist < 15 && dist > 0) near = true; return near;
+            }
+        }
+
+        class PowerUp {
+            constructor(type) {
+                this.type = type; this.x = W + 100; this.y = Math.random() * (H - 200) + 100; this.size = 15; this.pulse = 0;
+                if (type == 'life') this.color = '#00ff9d';
+                if (type == 'magnet') this.color = '#ffd700';
+                if (type == 'slowmo') this.color = '#00f3ff';
+                if (type == 'shield') this.color = '#ff00ff';
+            }
+            update() { this.x -= gameSpeed * (slowMo ? 0.3 : 1); this.pulse += 0.1; }
+            draw() {
+                ctx.save(); ctx.translate(this.x, this.y); let scale = 1 + Math.sin(this.pulse) * 0.1; ctx.scale(scale, scale);
+                ctx.fillStyle = this.color; ctx.shadowColor = this.color; ctx.shadowBlur = 20;
+                ctx.beginPath(); ctx.moveTo(0, -this.size); ctx.lineTo(this.size, 0); ctx.lineTo(0, this.size); ctx.lineTo(-this.size, 0); ctx.closePath(); ctx.fill();
+                ctx.restore();
+            }
+            checkCollision(pHit) { let dx = pHit.x - this.x; let dy = pHit.y - this.y; return Math.sqrt(dx*dx + dy*dy) < pHit.r + this.size; }
+        }
+
+        class Coin {
+            constructor() { this.x = W + 100; this.y = Math.random() * (H - 200) + 100; this.size = 10; this.rot = 0; }
+            update() { 
+                this.x -= gameSpeed * (slowMo ? 0.3 : 1); this.rot += 0.1;
+                let dx = player.x - this.x, dy = player.y - this.y; let dist = Math.sqrt(dx*dx + dy*dy);
+                if (dist < 150) { this.x += dx/dist * 4; this.y += dy/dist * 4; } 
+                else if (isMagnet && dist < 400) { this.x += dx/dist * 8; this.y += dy/dist * 8; }
+            }
+            draw() { ctx.save(); ctx.translate(this.x, this.y); ctx.fillStyle = '#ffd700'; ctx.shadowColor = '#ffd700'; ctx.shadowBlur = 15; ctx.beginPath(); ctx.arc(0, 0, this.size * Math.abs(Math.cos(this.rot)), 0, Math.PI*2); ctx.fill(); ctx.restore(); }
+            checkCollision(pHit) { let dx = pHit.x - this.x; let dy = pHit.y - this.y; return Math.sqrt(dx*dx + dy*dy) < pHit.r + this.size; }
+        }
+
+        class Boss {
+            constructor() { this.x = W; this.y = H / 2; this.w = 150; this.h = 80; this.hp = 3; this.timer = 0; this.attackTimer = 120; this.moveDir = 1; }
+            update() {
+                if (this.x > W - 200) this.x -= 2; this.timer++; this.y += this.moveDir * 1;
+                if (this.y > H - 150 || this.y < 100) this.moveDir *= -1;
+                this.attackTimer--;
+                if (this.attackTimer <= 0) { obstacles.push(new Obstacle('missile')); this.attackTimer = 90; }
+                if (this.timer > 900) { bossActive = false; score += 100; playSound('powerup'); flashAlpha = 0.8; flashColor = '#ffd700'; stats.bosses++; localStorage.setItem('statBosses', stats.bosses); for(let p=0; p<50; p++) particles.push(new Particle(this.x, this.y, '#ffd700')); }
+            }
+            draw() {
+                ctx.save(); ctx.translate(this.x, this.y); ctx.fillStyle = '#333'; ctx.strokeStyle = '#ff4500'; ctx.lineWidth = 3; ctx.shadowColor = '#ff4500'; ctx.shadowBlur = 20;
+                ctx.beginPath(); ctx.moveTo(-this.w/2, 0); ctx.lineTo(-this.w/3, -this.h/2); ctx.lineTo(this.w/2, -this.h/4); ctx.lineTo(this.w/2, this.h/4); ctx.lineTo(-this.w/3, this.h/2); ctx.closePath();
+                ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ff4500'; ctx.beginPath(); ctx.arc(0, 0, 15 + Math.sin(this.timer/10)*5, 0, Math.PI*2); ctx.fill(); ctx.restore();
+            }
+            checkCollision(pHit) { if (pHit.x + pHit.r > this.x - this.w/2 && pHit.x - pHit.r < this.x + this.w/2 && pHit.y + pHit.r > this.y - this.h/2 && pHit.y - pHit.r < this.y + this.h/2) return true; return false; }
+        }
+
+        class Particle { 
+            constructor(x, y, color) { this.x = x; this.y = y; this.vx = (Math.random() - 0.5) * 8; this.vy = (Math.random() - 0.5) * 8; this.life = 1; this.color = color; this.size = Math.random() * 4 + 2; } 
+            update() { this.x += this.vx; this.y += this.vy; this.life -= 0.02; this.size *= 0.96; } 
+            draw() { ctx.globalAlpha = this.life; ctx.fillStyle = this.color; ctx.shadowColor = this.color; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = 1; } 
+        }
+
+        class WeatherParticle {
+            constructor() { this.reset(); }
+            reset() { this.x = Math.random()*W; this.y = -10; this.vy = Math.random()*5 + 2; this.vx = -gameSpeed; this.size = Math.random()*2+1; }
+            update() { this.x += this.vx; this.y += this.vy; if(this.y > H) this.reset(); }
+            draw() {
+                if (biomeLevel === 1) { ctx.strokeStyle = 'rgba(0, 255, 157, 0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(this.x - 2, this.y + 10); ctx.stroke(); }
+                else if (biomeLevel === 2) { ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI*2); ctx.fill(); }
+                else if (biomeLevel === 3) { ctx.fillStyle = '#ff4500'; ctx.shadowColor = '#ff4500'; ctx.shadowBlur = 5; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur = 0; }
+                else { ctx.strokeStyle = 'rgba(174, 194, 224, 0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(this.x - 2, this.y + 10); ctx.stroke(); }
+            }
+        }
+        
+        let player, obstacles = [], particles = [], powerups = [], coinsArr = [], weather = [];
+        let spawnTimer = 0, spawnInterval = 100, powerupTimer = 0, coinTimer = 0;
+        let gridOffset = 0;
+        let bossIntroTimer = 0;
+
+        function initWeather() { for(let i=0; i<100; i++) { let p = new WeatherParticle(); p.y = Math.random()*H; weather.push(p); } }
+
+        function startGame() {
+            score = 0; coins = 0; obstacles = []; particles = []; powerups = []; coinsArr = []; bossActive = false; boss = null; nextBossScore = 1000; biomeLevel = 0;
+            if (difficulty === 1) { if(maxLives !== 99) maxLives = 5; baseSpeed = 2.0; } 
+            else if (difficulty === 2) { if(maxLives !== 99) maxLives = 3; baseSpeed = 3.0; } 
+            else { if(maxLives !== 99) maxLives = 3; baseSpeed = 4.0; }
+            gameSpeed = baseSpeed; player = new Drone();
+            spawnTimer = 0; powerupTimer = 0; coinTimer = 0; slowMo = false; isMagnet = false;
+            gameState = 'playing';
+            stats.games++; localStorage.setItem('statGames', stats.games);
+            showScreen(null); ui.hud.classList.remove('hidden'); updateHUD();
+        }
+
+        function gameOver() { 
+            gameState = 'gameover'; shakeIntensity = 30; maxLives = 3; // Reset cheat code
+            if (score > bestScore) { bestScore = Math.floor(score); localStorage.setItem('royalArmyBest', bestScore); } 
+            totalCoins += coins; stats.coins += coins; localStorage.setItem('royalArmyCoins', totalCoins); localStorage.setItem('statCoins', stats.coins);
+            ui.finalScore.innerText = Math.floor(score); ui.finalCoins.innerText = coins;
+            ui.gameOver.classList.remove('hidden'); ui.hud.classList.add('hidden'); 
+        } 
+        
+        function updateHUD() { 
+            ui.score.innerText = `Score: ${Math.floor(score)}`; ui.best.innerText = `Best: ${Math.floor(bestScore)}`; 
+            ui.lives.innerText = `Lives: ${player.lives}`; ui.speed.innerText = `Speed: ${gameSpeed.toFixed(1)}`; ui.coins.innerText = `Coins: ${coins}`;
+        }
+
+        function drawBackground() { 
+            gridOffset = (gridOffset + gameSpeed * 0.5 * (slowMo ? 0.3 : 1)) % 40;
+            let bg = bgColors[biomeLevel][0], grid = bgColors[biomeLevel][1];
+            ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+            let r = parseInt(grid.substring(1,3),16), g=parseInt(grid.substring(3,5),16), b=parseInt(grid.substring(5,7),16);
+            ctx.strokeStyle = `rgba(${r},${g},${b}, 0.15)`; ctx.lineWidth = 1;
+            ctx.beginPath();
+            for(let x = -gridOffset; x < W; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+            for(let y = 0; y < H; y += 40) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+            ctx.stroke();
+            let grad = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, W/2);
+            grad.addColorStop(0, `rgba(${r},${g},${b}, 0.05)`); grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+            weather.forEach(p => { p.update(); p.draw(); });
+            ctx.fillStyle = '#0a1015'; ctx.fillRect(0, H-30, W, 30); 
+            ctx.strokeStyle = grid; ctx.shadowColor = grid; ctx.shadowBlur = 10; ctx.beginPath(); ctx.moveTo(0, H-30); ctx.lineTo(W, H-30); ctx.stroke(); ctx.shadowBlur = 0; 
+        }
+
+        // Chain Explosion Logic
+        function explodeAt(x, y, color) {
+            for(let p=0; p<30; p++) particles.push(new Particle(x, y, color));
+            playSound('explosion'); vibrate(50);
+            // Damage nearby obstacles
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                let o = obstacles[i];
+                let dx = x - o.x, dy = y - (o.y || H/2);
+                if (Math.sqrt(dx*dx + dy*dy) < 100) {
+                    if (o.type === 'missile' || o.type === 'flyingMine') {
+                        explodeAt(o.x, o.y, '#ff4500'); // Recursive explosion
+                        obstacles.splice(i, 1);
+                    }
+                }
+            }
+        }
+
+        function gameLoop() { 
+            ctx.save(); 
+            if(shakeIntensity > 0) { ctx.translate((Math.random() - 0.5) * shakeIntensity, (Math.random() - 0.5) * shakeIntensity); shakeIntensity *= 0.9; if(shakeIntensity < 0.5) shakeIntensity = 0; } 
+            
+            drawBackground(); updateEngine();
+
+            if (gameState === 'playing') { 
+                player.update();
+                let newBiome = Math.floor(score / 500) % 4;
+                if (newBiome !== biomeLevel) { biomeLevel = newBiome; flashAlpha = 0.3; flashColor = bgColors[biomeLevel][1]; }
+                if (slowMo) { slowMoTimer--; if (slowMoTimer <= 0) slowMo = false; }
+                if (isMagnet) { magnetTimer--; if (magnetTimer <= 0) isMagnet = false; }
+
+                if (Math.floor(score) >= nextBossScore && !bossActive && gameState === 'playing') {
+                    gameState = 'cinematic'; bossIntroTimer = 180; ui.bossIntro.style.opacity = 1; playSound('boss');
+                }
+                
+                // Adaptive Difficulty (Mercy System)
+                let dynamicSpeed = gameSpeed;
+                if (player.lives === 1) dynamicSpeed *= 0.8; // Slow down if 1 life left
+
+                spawnTimer++; 
+                if (spawnTimer > spawnInterval) { 
+                    let types = ['laserWall', 'radarTower', 'flyingMine', 'missile', 'rotatingBlade', 'movingDrone', 'electricBarrier', 'militaryTower']; 
+                    obstacles.push(new Obstacle(types[Math.floor(Math.random() * types.length)])); 
+                    spawnTimer = 0; 
+                    if (difficulty === 1) spawnInterval = Math.max(90, 140 - score * 0.05);
+                    else if (difficulty === 2) spawnInterval = Math.max(70, 120 - score * 0.1);
+                    else spawnInterval = Math.max(50, 100 - score * 0.2);
+                    if (player.lives === 1) spawnInterval += 20; // Give more space if 1 life left
+                } 
+                powerupTimer++;
+                if (powerupTimer > 400 + Math.random() * 200) {
+                    let r = Math.random(); let t = r < 0.4 ? 'life' : r < 0.6 ? 'magnet' : r < 0.8 ? 'slowmo' : 'shield';
+                    powerups.push(new PowerUp(t)); powerupTimer = 0;
+                }
+                coinTimer++;
+                if (coinTimer > 100 + Math.random() * 100) { coinsArr.push(new Coin()); coinTimer = 0; }
+
+                for (let i = obstacles.length - 1; i >= 0; i--) { 
+                    let o = obstacles[i]; o.update(); 
+                    if (!o.scored && o.x + (o.w || 40) < player.x) { o.scored = true; score += 10; playSound('point'); } 
+                    if (!o.nearMissed && o.checkNearMiss(player.getHitbox())) { o.nearMissed = true; score += 5; playSound('nearmiss'); flashAlpha = 0.2; flashColor = '#ffffff'; }
+                    if (!player.invincible && o.checkCollision(player.getHitbox())) { 
+                        if (player.shielded) {
+                            // Chain Explosion on shield hit
+                            explodeAt(o.x, o.y || player.y, '#ff00ff');
+                            obstacles.splice(i, 1);
+                            player.hit();
+                        } else {
+                            if(player.hit()) { gameState = 'dying'; deathTimer = 60; }
+                        }
+                        updateHUD();
+                    }
+                    if (o.x < -200) obstacles.splice(i, 1); 
+                } 
+
+                for (let i = powerups.length - 1; i >= 0; i--) {
+                    let pu = powerups[i]; pu.update();
+                    if (!player.invincible && pu.checkCollision(player.getHitbox())) {
+                        if (pu.type == 'life') player.lives++;
+                        if (pu.type == 'magnet') { isMagnet = true; magnetTimer = 600; }
+                        if (pu.type == 'slowmo') { slowMo = true; slowMoTimer = 180; }
+                        if (pu.type == 'shield') { player.shielded = true; player.shieldTimer = 240; } // 4 seconds
+                        playSound('powerup'); flashAlpha = 0.5; flashColor = pu.color; vibrate(20);
+                        powerups.splice(i, 1); updateHUD();
+                    }
+                    if (pu.x < -50) powerups.splice(i, 1);
+                }
+
+                for (let i = coinsArr.length - 1; i >= 0; i--) {
+                    let c = coinsArr[i]; c.update();
+                    if (c.checkCollision(player.getHitbox())) { coins++; playSound('coin'); flashAlpha = 0.1; flashColor = '#ffd700'; vibrate(10); coinsArr.splice(i, 1); updateHUD(); }
+                    if (c.x < -50) coinsArr.splice(i, 1);
+                }
+
+                if (gameState == 'playing') {
+                    score += 0.1; gameSpeed = baseSpeed + score * 0.005; 
+                    if (player.lives === 1) gameSpeed = baseSpeed + score * 0.003; // Slow down scaling if 1 life
+                    if(Math.floor(score) % 10 == 0) updateHUD(); 
+                }
+            } else if (gameState === 'cinematic') {
+                // Slow motion cinematic
+                gameSpeed *= 0.98;
+                obstacles.forEach(o => o.update());
+                bossIntroTimer--;
+                if (bossIntroTimer <= 0) {
+                    ui.bossIntro.style.opacity = 0;
+                    bossActive = true; boss = new Boss(); nextBossScore += 1000;
+                    obstacles = []; powerups = []; coinsArr = [];
+                    gameState = 'playing';
+                }
+            } else if (gameState === 'dying') {
+                gameSpeed *= 0.95; deathTimer--;
+                if (deathTimer % 10 == 0) { for(let p=0; p<20; p++) particles.push(new Particle(player.x, player.y, player.color)); shakeIntensity = 20; }
+                obstacles.forEach(o => o.update());
+                if (deathTimer <= 0) gameOver();
+            }
+
+            // Draw everything
+            for (let i = particles.length - 1; i >= 0; i--) { particles[i].update(); particles[i].draw(); if (particles[i].life <= 0) particles.splice(i, 1); } 
+            powerups.forEach(pu => pu.draw());
+            coinsArr.forEach(c => c.draw());
+            obstacles.forEach(o => o.draw()); 
+            if (bossActive && boss) boss.draw();
+            if (gameState === 'playing' || gameState === 'paused' || gameState === 'dying' || gameState === 'cinematic') { player.draw(); } 
+
+            if (flashAlpha > 0) {
+                let r = parseInt(flashColor.substring(1,3),16), g=parseInt(flashColor.substring(3,5),16), b=parseInt(flashColor.substring(5,7),16);
+                ctx.fillStyle = `rgba(${r},${g},${b}, ${flashAlpha})`; ctx.fillRect(0, 0, W, H); flashAlpha -= 0.02;
+            }
+            if (slowMo) { ctx.fillStyle = 'rgba(0, 243, 255, 0.1)'; ctx.fillRect(0,0,W,H); }
+            if (isMagnet) { ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(player.x, player.y, 400, 0, Math.PI*2); ctx.stroke(); }
+
+            ctx.restore(); 
+            requestAnimationFrame(gameLoop); 
+        }
+
+        function showScreen(screen) {
+            [ui.menu, ui.settings, ui.howToPlay, ui.hangar, ui.pauseMenu, ui.gameOver, ui.statsScreen].forEach(s => s.classList.add('hidden'));
+            if (screen) screen.classList.remove('hidden');
+            if (screen === ui.menu) { checkDailyReward(); }
+            if (screen === ui.statsScreen) {
+                ui.statGames.innerText = stats.games; ui.statCoins.innerText = stats.coins; ui.statBosses.innerText = stats.bosses;
+            }
+        }
+
+        document.querySelectorAll('[data-action]').forEach(btn => { 
+            btn.addEventListener('click', (e) => { 
+                initAudio(); playSound('click'); let action = e.target.dataset.action; 
+                if (action === 'play') startGame(); 
+                else if (action === 'settings') showScreen(ui.settings); 
+                else if (action === 'howto') showScreen(ui.howToPlay); 
+                else if (action === 'hangar') { updateHangar(); showScreen(ui.hangar); }
+                else if (action === 'stats') showScreen(ui.statsScreen);
+                else if (action === 'back') showScreen(ui.menu); 
+                else if (action == 'restart') startGame(); 
+                else if (action == 'menu') showScreen(ui.menu); 
+                else if (action == 'resume') gameState = 'playing'; 
+                else if (action == 'pause') { if (gameState == 'playing') { gameState = 'paused'; ui.pauseMenu.classList.remove('hidden'); } }
+                else if (action == 'claim') { totalCoins += 50; localStorage.setItem('royalArmyCoins', totalCoins); localStorage.setItem('lastDailyReward', Date.now()); ui.dailyReward.classList.add('hidden'); }
+            }); 
+        });
+
+        document.querySelectorAll('[data-toggle]').forEach(btn => { 
+            btn.addEventListener('click', (e) => { 
+                let type = e.target.dataset.toggle; settings[type] = !settings[type]; 
+                e.target.innerText = `${type.charAt(0).toUpperCase() + type.slice(1)}: ${settings[type] ? 'ON' : 'OFF'}`; 
+                e.target.style.color = settings[type] ? '#00f3ff' : '#ff4500'; e.target.style.borderColor = settings[type] ? '#00f3ff' : '#ff4500'; 
+            }); 
+        });
+
+        document.querySelectorAll('[data-diff]').forEach(btn => { 
+            btn.addEventListener('click', (e) => { 
+                document.querySelectorAll('[data-diff]').forEach(b => b.classList.remove('active')); 
+                e.target.classList.add('active'); difficulty = parseInt(e.target.dataset.diff); maxLives = 3; // Reset cheat
+            }); 
+        });
+
+        document.getElementById('fsBtn').addEventListener('click', () => { if (!document.fullscreenElement) { document.documentElement.requestFullscreen().catch(err => alert(err)); } else { document.exitFullscreen(); } });
+        document.getElementById('shareBtn').addEventListener('click', () => {
+            let text = `I just scored ${Math.floor(score)} in ROYAL ARMY: SKY SIEGE V2! Can you beat me?`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+        });
+
+        function updateHangar() {
+            ui.hangarCoins.innerText = totalCoins; ui.skinList.innerHTML = '';
+            skins.forEach(skin => {
+                let div = document.createElement('div'); div.className = 'skin-item'; let owned = (currentSkin === skin.id);
+                div.innerHTML = `<div style="display: flex; align-items: center; gap: 10px;"><div class="skin-preview" style="background: ${skin.color}; color: ${skin.color};"></div><span>${skin.name}</span></div>`;
+                let btn = document.createElement('button'); btn.className = 'btn'; btn.style.width = 'auto'; btn.style.padding = '8px 16px'; btn.style.margin = '0';
+                if (owned) { btn.innerText = 'Equip'; btn.classList.add('btn-green'); btn.onclick = () => { currentSkin = skin.id; localStorage.setItem('royalArmySkin', currentSkin); updateHangar(); playSound('click'); }; } 
+                else { btn.innerText = `Buy (${skin.cost})`; btn.classList.add('btn-yellow'); if (totalCoins < skin.cost) { btn.disabled = true; btn.style.opacity = 0.5; } btn.onclick = () => { if (totalCoins >= skin.cost) { totalCoins -= skin.cost; localStorage.setItem('royalArmyCoins', totalCoins); currentSkin = skin.id; localStorage.setItem('royalArmySkin', currentSkin); updateHangar(); playSound('powerup'); } }; }
+                div.appendChild(btn); ui.skinList.appendChild(div);
+            });
+        }
+
+        initWeather(); checkDailyReward(); requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
